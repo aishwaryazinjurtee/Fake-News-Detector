@@ -1,0 +1,11 @@
+{
+  "best_model": "Logistic_Regression",
+  "best_score": 0.9336696839293663,
+  "all_scores": {
+    "Logistic_Regression": 0.9336696839293663,
+    "Random_Forest": 0.9141811346886284,
+    "Gradient_Boosting": 0.9207597566404511,
+    "Multinomial_NB": 0.8839590443686007
+  },
+  "model_count": 4
+}

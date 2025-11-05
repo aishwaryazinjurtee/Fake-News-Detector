@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fake News Detector</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .container {
+            margin-top: 50px;
+        }
+        .card {
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            border: none;
+        }
+        .card-header {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            text-align: center;
+            padding: 20px;
+        }
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 25px;
+            padding: 10px 30px;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .result-card {
+            margin-top: 20px;
+            border-radius: 10px;
+        }
+        .fake {
+            border-left: 5px solid #dc3545;
+            background-color: #f8d7da;
+        }
+        .real {
+            border-left: 5px solid #28a745;
+            background-color: #d4edda;
+        }
+        .navbar {
+            background: rgba(255,255,255,0.1) !important;
+            backdrop-filter: blur(10px);
+        }
+        .navbar-brand, .nav-link {
+            color: white !important;
+        }
+        .progress {
+            height: 10px;
+            border-radius: 5px;
+        }
+        .spinner-border {
+            width: 2rem;
+            height: 2rem;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/"><i class="fas fa-newspaper"></i> Fake News Detector</a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/"><i class="fas fa-home"></i> Home</a>
+                <a class="nav-link" href="/analyze"><i class="fas fa-chart-bar"></i> Analysis</a>
+                <a class="nav-link" href="/about"><i class="fas fa-info-circle"></i> About</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-search"></i> Fake News Detection System</h2>
+                        <p class="mb-0">Enter a news article to check if it's real or fake</p>
+                        {% if model_info %}
+                        <small>Model: {{ model_info.best_model }} | Accuracy: {{ "%.2f%%"|format(model_info.accuracies[model_info.best_model] * 100) }}</small>
+                        {% endif %}
+                    </div>
+                    <div class="card-body">
+                        <form id="newsForm">
+                            <div class="mb-3">
+                                <label for="newsText" class="form-label">News Article Text:</label>
+                                <textarea class="form-control" id="newsText" rows="6" 
+                                    placeholder="Paste the news article text here..." required></textarea>
+                            </div>
+                            <div class="text-center">
+                                <button type="submit" class="btn btn-primary" id="analyzeBtn">
+                                    <i class="fas fa-search"></i> Analyze News
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Loading spinner -->
+                        <div id="loading" class="text-center mt-3" style="display: none;">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2">Analyzing article...</p>
+                        </div>
+
+                        <!-- Results -->
+                        <div id="results" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <!-- Example articles -->
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h5><i class="fas fa-lightbulb"></i> Try These Examples</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <h6 class="text-success">Real News Examples</h6>
+                                <button class="btn btn-outline-success btn-sm mb-2 example-btn w-100" 
+                                    data-text="The Federal Reserve announced today that it will maintain interest rates at current levels following the monthly meeting of the Federal Open Market Committee. Fed Chairman stated that economic indicators suggest continued stability in the financial markets.">
+                                    Fed Interest Rate Decision
+                                </button>
+                                <button class="btn btn-outline-success btn-sm mb-2 example-btn w-100" 
+                                    data-text="According to the latest census data released by the U.S. Census Bureau, the national unemployment rate has decreased by 0.3% compared to the same period last year. The Bureau of Labor Statistics confirmed these findings in their monthly employment report.">
+                                    Employment Statistics
+                                </button>
+                            </div>
+                            <div class="col-md-4">
+                                <h6 class="text-danger">Fake News Examples</h6>
+                                <button class="btn btn-outline-danger btn-sm mb-2 example-btn w-100" 
+                                    data-text="BREAKING: Secret documents reveal that the government has been hiding evidence of aliens for decades! Sources inside the Pentagon confirm that extraterrestrial technology is being used in military projects without public knowledge!">
+                                    Conspiracy Theory
+                                </button>
+                                <button class="btn btn-outline-danger btn-sm mb-2 example-btn w-100" 
+                                    data-text="SHOCKING DISCOVERY: Leaked emails show that voting machines were programmed to change votes in all 50 states during the last election. This massive conspiracy involves thousands of election officials working together to steal democracy!">
+                                    Election Misinformation
+                                </button>
+                            </div>
+                            <div class="col-md-4">
+                                <h6 class="text-warning">Ambiguous Examples</h6>
+                                <button class="btn btn-outline-warning btn-sm mb-2 example-btn w-100" 
+                                    data-text="Sources close to the administration suggest that there may be significant changes to healthcare policy in the coming months. While official confirmation has not been provided, insiders indicate that major announcements could be forthcoming.">
+                                    Speculative Report
+                                </button>
+                                <button class="btn btn-outline-warning btn-sm mb-2 example-btn w-100" 
+                                    data-text="Political analysts are divided on the implications of recent polling data, with some experts suggesting a major shift in voter preferences while others argue the changes are within normal statistical variation.">
+                                    Uncertain Analysis
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById('newsForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const text = document.getElementById('newsText').value.trim();
+            const loading = document.getElementById('loading');
+            const results = document.getElementById('results');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            
+            if (!text) {
+                alert('Please enter some text to analyze');
+                return;
+            }
+            
+            // Show loading
+            loading.style.display = 'block';
+            results.style.display = 'none';
+            analyzeBtn.disabled = true;
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ text: text })
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                displayResults(data);
+                
+            } catch (error) {
+                results.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle"></i> Error: ${error.message}
+                    </div>
+                `;
+                results.style.display = 'block';
+            } finally {
+                loading.style.display = 'none';
+                analyzeBtn.disabled = false;
+            }
+        });
+        
+        function displayResults(data) {
+            const results = document.getElementById('results');
+            const isReal = data.prediction === 'Real';
+            const cardClass = isReal ? 'real' : 'fake';
+            const icon = isReal ? 'fas fa-check-circle' : 'fas fa-times-circle';
+            const color = isReal ? 'success' : 'danger';
+            
+            results.innerHTML = `
+                <div class="result-card card ${cardClass}">
+                    <div class="card-body">
+                        <h5 class="card-title text-${color}">
+                            <i class="${icon}"></i> ${data.prediction} News
+                        </h5>
+                        <p class="card-text">
+                            Confidence: <strong>${data.confidence.toFixed(1)}%</strong>
+                        </p>
+                        
+                        <div class="row mt-3">
+                            <div class="col-6">
+                                <small class="text-muted">Fake Probability</small>
+                                <div class="progress">
+                                    <div class="progress-bar bg-danger" style="width: ${data.fake_probability}%"></div>
+                                </div>
+                                <small>${data.fake_probability.toFixed(1)}%</small>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted">Real Probability</small>
+                                <div class="progress">
+                                    <div class="progress-bar bg-success" style="width: ${data.real_probability}%"></div>
+                                </div>
+                                <small>${data.real_probability.toFixed(1)}%</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            results.style.display = 'block';
+        }
+        
+        // Example buttons
+        document.querySelectorAll('.example-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.getElementById('newsText').value = this.getAttribute('data-text');
+            });
+        });
+    </script>
+</body>
+</html>

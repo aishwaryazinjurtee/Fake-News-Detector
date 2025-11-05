@@ -1,0 +1,17 @@
+{
+  "best_model": "Logistic_Regression",
+  "best_accuracy": 0.9336696839293663,
+  "all_model_scores": {
+    "Logistic_Regression": 0.9336696839293663,
+    "Random_Forest": 0.9141811346886284,
+    "Gradient_Boosting": 0.9207597566404511,
+    "Multinomial_NB": 0.8839590443686007
+  },
+  "training_samples": 80864,
+  "testing_samples": 20217,
+  "dataset_info": {
+    "total_samples": 101081,
+    "fake_samples": 53743,
+    "real_samples": 47338
+  }
+}
